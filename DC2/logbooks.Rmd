@@ -34,12 +34,12 @@ where dpp."IANO" = '2025'
 
 ```{r}
 ano = 2025
-dpe2024 = read.csv('https://nextcloud.ipma.pt/index.php/s/fD6bGYoNetqL4gs/download')
-dpp2024 = read.csv('https://nextcloud.ipma.pt/index.php/s/dNNTcMgKofd8C2i/download')
+# dpe2024 = read.csv('https://nextcloud.ipma.pt/index.php/s/fD6bGYoNetqL4gs/download')
+# dpp2024 = read.csv('https://nextcloud.ipma.pt/index.php/s/dNNTcMgKofd8C2i/download')
 
 
-dpe2025 = read.csv('../inputs/dpe_2025.csv')
-dpp2025 = read.csv('../inputs/dpp_2025.csv')
+dpe2025 = read.csv('https://nextcloud.ipma.pt/index.php/s/F5fG3LQbWGEbst2/download')
+dpp2025 = read.csv('https://nextcloud.ipma.pt/index.php/s/DcmJ8QDGogJnei4/download')
 
 
 # load(paste0(dados,'logbooks/dpe2021_correct.RData'))
@@ -89,16 +89,23 @@ load(url('https://nextcloud.ipma.pt/index.php/s/pmEYe7RzeYeM7jn/download'))
 ```{r}
 # muda formato da departude data por causa da compatibilidade com SQLite
 df = dpe2025 %>%
-  mutate(DATAHORA_INICIO = as.POSIXct(DATAHORA_INICIO, format = '%Y-%m-%d %H:%M', tz = "UTC", locale = "C"),
-         DATAHORA_FIM = as.POSIXct(DATAHORA_FIM, format = '%Y-%m-%d %H:%M', tz = "UTC", locale = "C"),
-         DEPARTURE_DATAHORA = as.POSIXct(DEPARTURE_DATAHORA, format = '%Y-%m-%d %H:%M', tz = "UTC", locale = "C"),
-         RETURN_DATAHORA = as.POSIXct(RETURN_DATAHORA, format = '%Y-%m-%d %H:%M', tz = "UTC", locale = "C"),
-         data_ref = lubridate::round_date(DATAHORA_INICIO, unit = 'day'),
-         REGIAO_INICIO_EFETIVA = case_when(REGIAO_INICIO_EFETIVA == '27.9.a' ~ '27.9.a',
-                                            REGIAO_INICIO_EFETIVA %in% c('27.10.a.1', '27.10.a.2', '27.10.b') ~ '27.10',
+  mutate(DATAHORA_INICIO = as.POSIXct(
+    DATAHORA_INICIO, format = '%Y-%m-%d %H:%M', tz = "UTC", locale = "C"),
+         DATAHORA_FIM = as.POSIXct(
+           DATAHORA_FIM, format = '%Y-%m-%d %H:%M', tz = "UTC", locale = "C"),
+         DEPARTURE_DATAHORA = as.POSIXct(
+           DEPARTURE_DATAHORA, format = '%Y-%m-%d %H:%M', tz = "UTC", locale = "C"),
+         RETURN_DATAHORA = as.POSIXct(
+           RETURN_DATAHORA, format = '%Y-%m-%d %H:%M', tz = "UTC", locale = "C"),
+         data_ref = lubridate::round_date(
+           DATAHORA_INICIO, unit = 'day'),
+         REGIAO_INICIO_EFETIVA = case_when(
+           REGIAO_INICIO_EFETIVA == '27.9.a' ~ '27.9.a',
+           REGIAO_INICIO_EFETIVA %in% c('27.10.a.1', '27.10.a.2', '27.10.b') ~ '27.10',
                                             T ~ 'O'),
-         REGIAO_FIM_EFETIVA = case_when(REGIAO_FIM_EFETIVA == '27.9.a' ~ '27.9.a',
-                                            REGIAO_FIM_EFETIVA %in% c('27.10.a.1', '27.10.a.2', '27.10.b') ~ '27.10',
+         REGIAO_FIM_EFETIVA = case_when(
+           REGIAO_FIM_EFETIVA == '27.9.a' ~ '27.9.a',
+           REGIAO_FIM_EFETIVA %in% c('27.10.a.1', '27.10.a.2', '27.10.b') ~ '27.10',
                                             T ~ 'O')
          ) %>% 
   filter(DATAHORA_INICIO >= DEPARTURE_DATAHORA & DATAHORA_FIM <= RETURN_DATAHORA)
@@ -113,7 +120,7 @@ temp =
 
 # Checks
 summary(factor(temp$Power.Main))
-temp[is.na(temp$Power.Main),] %>% View
+#temp[is.na(temp$Power.Main),] %>% View
 
 # lista de especies de interesse,  tirada da query dos desembarques
 fao = c('COM','IIL','SQC','OCT','OMZ',
@@ -127,15 +134,14 @@ fao = c('COM','IIL','SQC','OCT','OMZ',
 emb =
 temp %>%
    # restringe a OTB
-   filter(ARTE_CODFAO == 'OTB') %>%
+   # filter(ARTE_CODFAO == 'OTB') %>%
    # atenção a grafias alternativas para regiao
    filter(REGIAO_INICIO_EFETIVA != 'O' | REGIAO_FIM_EFETIVA == 'O') %>%
    select(IEMBARCA) %>%
    unique
    
 # Esta tabela permite associar 0 ocorrencia de cefalopodes a zero desembarques
-# 
-for(i in fao){  
+
 temp_0 =
 temp %>%
    # selecciona as embarcaçoes
@@ -153,8 +159,10 @@ temp %>%
    summarise(CAPTURA_KG = length(unique(ESPECIE_CODFAO[ESPECIE_CODFAO %in% fao]))) %>%
    filter(CAPTURA_KG == 0) %>%
    mutate(ESPECIE_CODFAO = 'Ceph_spp')
-      
-# acrescentamos à tabela temp as linhas com ceph spp = 0      
+
+
+for(i in fao){
+      # acrescentamos à tabela temp as linhas com ceph spp = 0      
 temp_1 =
    temp %>%
    filter(IEMBARCA %in% emb$IEMBARCA) %>%
@@ -171,7 +179,7 @@ temp_1 =
    filter(ESPECIE_CODFAO == i)
 
 if(nrow(temp_1) == 0){next}
-else{temp_1 =
+else{temp_0 =
   temp_1 %>% 
    # acrescenta as linhas nulas
    rbind(., temp_0) %>%
@@ -180,9 +188,11 @@ else{temp_1 =
           IEMBARCA = paste(substr(IEMBARCA,1,3), as.numeric(IEMBARCA), sep = ""))  %>% 
   filter(effort >=0)
 
-write.csv(temp_1,
-          file = paste0(i,'_',ano,'._catch_effort.csv'))
+
 }}
+
+write.csv(temp_0,
+          file = paste0(ano,'._catch_effort.csv'))
 
 ```
 
